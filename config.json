@@ -13,6 +13,7 @@
     "worldChangeMs": 30000,
     "worldSettleMs": 5000
   },
+  "rejoin": { "initialDelayMs": 30000, "maxDelayMs": 300000 },
   "reconnect": { "initialDelayMs": 5000, "maxDelayMs": 300000 },
   "stateFile": "data/state.json"
 }
