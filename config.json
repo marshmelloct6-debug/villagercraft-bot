@@ -4,6 +4,7 @@
   "npc": { "name": "survival", "searchRadius": 64, "interactDistance": 3, "searchTimeoutMs": 15000 },
   "item": { "name": "survival", "menu": "Server Selector" },
   "teleport": { "target": "zakaria_tho" },
+  "trigger": { "word": "zakji", "cooldownMs": 5000 },
   "timeouts": {
     "connectMs": 45000,
     "sequenceMs": 180000,

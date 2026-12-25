@@ -3,6 +3,7 @@ const mineflayer = require('mineflayer')
 const logger = require('./logger')
 const { authenticate } = require('./auth')
 const { joinSurvival } = require('./joinSurvival')
+const { watchChat } = require('./chatTrigger')
 const { createTextReader, strip } = require('./text')
 const { FatalError, sleep } = require('./util')
 
@@ -82,6 +83,7 @@ function runSession (config, store, shutdown) {
         await joinSurvival(bot, config, signal)
         log.info(`Sending /tpa ${config.teleport.target}`)
         bot.chat(`/tpa ${config.teleport.target}`)
+        watchChat(bot, config)
         await sleep(5000, signal)
         completed = true
         log.info('Sequence complete; staying online')

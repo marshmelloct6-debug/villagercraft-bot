@@ -33,7 +33,7 @@ function sendFloor (client) {
   }
 }
 
-async function fakeServer ({ npc, item, wrongPassword, npcX = 2, cooldown = false, accounts = new Set() }) {
+async function fakeServer ({ npc, item, wrongPassword, npcX = 2, cooldown = false, chatAfterTpa = [], accounts = new Set() }) {
   const server = mc.createServer({ 'online-mode': false, host: '127.0.0.1', port: 0, version: VERSION })
   const received = []
   const say = (client, text) => client.write('system_chat', { content: JSON.stringify({ text }), isActionBar: false })
@@ -85,6 +85,7 @@ async function fakeServer ({ npc, item, wrongPassword, npcX = 2, cooldown = fals
     client.on('chat_command', ({ command }) => {
       const [name, arg] = command.split(' ')
       received.push(name === 'tpa' ? command : name)
+      if (name === 'tpa') chatAfterTpa.splice(0).forEach((text) => setTimeout(() => say(client, text), 200))
       if (wrongPassword) return say(client, 'Wrong password!')
       if (name === 'register') {
         if (accounts.has(client.username)) return say(client, 'This username is already registered.')
@@ -133,6 +134,18 @@ test('registers on first connection, logs in afterwards, clicks the NPC', async 
   fake.received.length = 0
   await runOnce(config, store, fake.received)
   assert.deepStrictEqual(fake.received, ['login', 'npc', 'tpa zakaria_tho'])
+})
+
+test('sends /tpa again when chat says the trigger word', async (t) => {
+  const fake = await fakeServer({ npc: true, chatAfterTpa: ['<Bob> zakjiX', '<Bob> ZakJi!', '<Bob> zakji'] })
+  t.after(() => fake.server.close())
+  const { config, store } = setup(fake.port)
+  const stop = new AbortController()
+  const session = runSession(config, store, stop.signal)
+  setTimeout(() => stop.abort(), 18000)
+  await session
+  // Once on join, once for "ZakJi!"; the lookalike word and the repeat within the cooldown are ignored.
+  assert.deepStrictEqual(fake.received.filter((c) => c.startsWith('tpa')), ['tpa zakaria_tho', 'tpa zakaria_tho'])
 })
 
 test('retries after a server cooldown', async (t) => {

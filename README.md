@@ -1,6 +1,8 @@
 # VillagerCraft bot
 
 Connects to play.villagercraft.com, registers or logs in, joins Survival and sends `/tpa zakaria_tho`.
+After that it sends the command again whenever chat contains the word `zakji` (at most once every
+5 seconds; change `trigger` in `config.json`).
 
 ## Run
 
