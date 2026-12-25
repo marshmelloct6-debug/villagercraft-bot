@@ -25,4 +25,4 @@ async function useItem (bot, item, signal) {
   bot.deactivateItem()
 }
 
-module.exports = { findItem, useItem }
+module.exports = { findItem, useItem, itemNames }

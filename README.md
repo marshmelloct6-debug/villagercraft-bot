@@ -43,6 +43,8 @@ journalctl -u villagercraft-bot -f
 
 - Registration status is kept in `data/state.json`. If it is lost or wrong, the server's reply
   switches the bot between `/register` and `/login`.
+- If Survival restarts and you are sent back to the lobby, it joins again the same way and sends the
+  `/tpa` again. While Survival is down it retries every 30s, slowing to every 5 minutes.
 - It reconnects with increasing delays (5s up to 5min). It stops on a wrong password or a ban.
 - Survival is tried in this order: NPC, item named "survival", then the "Server Selector" menu.
   If all fail, the log lists the nearby names and inventory so you can adjust `config.json`.

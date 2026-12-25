@@ -4,6 +4,7 @@ const logger = require('./logger')
 const { authenticate } = require('./auth')
 const { joinSurvival } = require('./joinSurvival')
 const { watchChat } = require('./chatTrigger')
+const { keepInSurvival } = require('./keepInSurvival')
 const { createTextReader, strip } = require('./text')
 const { FatalError, sleep } = require('./util')
 
@@ -81,9 +82,13 @@ function runSession (config, store, shutdown) {
       try {
         await authenticate(bot, config, store, signal)
         await joinSurvival(bot, config, signal)
-        log.info(`Sending /tpa ${config.teleport.target}`)
-        bot.chat(`/tpa ${config.teleport.target}`)
+        const teleport = () => {
+          log.info(`Sending /tpa ${config.teleport.target}`)
+          bot.chat(`/tpa ${config.teleport.target}`)
+        }
+        teleport()
         watchChat(bot, config)
+        keepInSurvival(bot, config, signal, teleport)
         await sleep(5000, signal)
         completed = true
         log.info('Sequence complete; staying online')
