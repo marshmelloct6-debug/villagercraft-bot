@@ -1,0 +1,17 @@
+{
+  "server": { "host": "play.villagercraft.com", "port": 25565, "version": "1.20.1" },
+  "bot": { "username": "", "auth": "offline" },
+  "npc": { "name": "survival", "searchRadius": 64, "interactDistance": 3, "searchTimeoutMs": 15000 },
+  "item": { "name": "survival", "menu": "Server Selector" },
+  "teleport": { "target": "zakaria_tho" },
+  "timeouts": {
+    "connectMs": 45000,
+    "sequenceMs": 180000,
+    "authMs": 20000,
+    "authPromptDelayMs": 3000,
+    "worldChangeMs": 30000,
+    "worldSettleMs": 5000
+  },
+  "reconnect": { "initialDelayMs": 5000, "maxDelayMs": 300000 },
+  "stateFile": "data/state.json"
+}
