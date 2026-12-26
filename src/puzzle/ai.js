@@ -1,5 +1,5 @@
 'use strict'
-// Optional: answers new general-knowledge questions when ANTHROPIC_API_KEY is set.
+// Optional: solves what the local rules cannot, when ANTHROPIC_API_KEY is set.
 async function askAI (question, { model, timeoutMs }, apiKey) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
@@ -7,7 +7,7 @@ async function askAI (question, { model, timeoutMs }, apiKey) {
     body: JSON.stringify({
       model,
       max_tokens: 30,
-      system: 'This is a quick trivia game. Reply with only the answer, as short as possible, with no punctuation.',
+      system: 'You are playing a quick chat game on a Minecraft server. Reply with only the exact text to type to win: no explanation, no punctuation.',
       messages: [{ role: 'user', content: question }]
     }),
     signal: AbortSignal.timeout(timeoutMs)
