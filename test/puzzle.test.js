@@ -21,7 +21,7 @@ function setup () {
   }, stop.signal)
   const say = (...lines) => lines.forEach((l) => bot.emit('messagestr', l, 'system'))
   const wait = () => new Promise((resolve) => setTimeout(resolve, 20))
-  return { sent, say, wait, stop }
+  return { bot, sent, say, wait, stop }
 }
 
 const CASES = [
@@ -88,4 +88,31 @@ test('stops guessing once someone wins, and ignores players and commands', async
   await new Promise((resolve) => setTimeout(resolve, 200))
   t.stop.abort()
   assert.strictEqual(t.sent.length, 1)
+})
+
+test('answers puzzles typed by players', async () => {
+  const cases = [
+    ['complete the word : Z_mbie', 'Zombie'],
+    ['23+34', '57'],
+    ['<[Mayor]>Bob> 22+23', '45'],
+    ['unscramble: Wtear', 'Water'],
+    ['question: What currency is used in Japan?', 'Yen']
+  ]
+  for (const [line, expected] of cases) {
+    const t = setup()
+    t.bot.emit('messagestr', line, 'chat', null, 'someone')
+    await t.wait()
+    t.stop.abort()
+    assert.deepStrictEqual(t.sent, [expected], line)
+  }
+})
+
+test('does not echo players or react to ordinary chat', async () => {
+  const t = setup()
+  for (const line of ['You have 20 seconds to write out: `hi`', 'write out: hi', 'XD', '-21', '57', '24/7', 'order me a pizza']) {
+    t.bot.emit('messagestr', line, 'chat', null, 'someone')
+  }
+  await t.wait()
+  t.stop.abort()
+  assert.deepStrictEqual(t.sent, [])
 })

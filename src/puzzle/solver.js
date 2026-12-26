@@ -5,9 +5,10 @@ const { evaluate, solveFor } = require('./math')
 const { createDictionary } = require('./words')
 const { createMemory } = require('./memory')
 const { askAI } = require('./ai')
+const { parsePlayerPuzzle } = require('./player')
 const { strip } = require('../text')
 
-// Anchored at the start of the line: player messages begin with their name, so they cannot fake a game.
+// Server games only count outside signed player chat, so players cannot fake the "write out" game.
 const PROMPT = /^You have \d+ seconds to ([^:`]+):\s*(?:`(.+)`)?$/
 const WINNER = /^\S+ (?:was the (?:fastest|first) to|has correctly) .+?`(.+)` \([\d.]+s\)/
 const REVEAL = /^The correct answer was (.+)!$/
@@ -31,7 +32,8 @@ function watchPuzzles (bot, config, signal) {
     const safe = guesses.map((g) => String(g ?? '').trim()).filter((g) => g && g.length <= 80 && !g.startsWith('/'))
     if (!safe.length) return log.warn(`No answer found for this ${current.type} puzzle`)
     const delay = solver.delayMs + Math.random() * solver.jitterMs - (Date.now() - current.started)
-    safe.slice(0, solver.maxGuesses).forEach((guess, i) => {
+    // Nobody announces a winner for a player's puzzle, so send one guess only.
+    safe.slice(0, current.fromPlayer ? 1 : solver.maxGuesses).forEach((guess, i) => {
       timers.push(setTimeout(() => {
         log.info(`Answering: ${guess}`)
         bot.chat(guess)
@@ -73,16 +75,41 @@ function watchPuzzles (bot, config, signal) {
 
   function finish (result) {
     stop()
+    // Players cannot teach the bot answers.
+    if (game.fromPlayer) return
     if (game.question) memory.learnAnswer(game.question, result)
     else if (/^(fill|unscramble|unreverse)/.test(game.type)) memory.learnWord(result)
     game = null
   }
 
-  function onMessage (raw, position) {
+  let lastPlayer = 0
+
+  // Never echoes text ("write", "unreverse"), or any player could make the bot say anything.
+  function playerPuzzle ({ type, value }) {
+    const { enabled, cooldownMs } = solver.players ?? {}
+    // A running server game comes first.
+    if (!enabled || (game && !game.fromPlayer && Date.now() - game.started < 20000)) return
+    if (Date.now() - lastPlayer < cooldownMs) return
+    lastPlayer = Date.now()
+    stop()
+    const current = { type, value, fromPlayer: true, started: Date.now() }
+    game = null
+    log.info(`Player puzzle: ${type} "${value}"`)
+    if (type === 'answer') return question(game = current, value)
+    if (type === 'fill') return answer(current, dictionary.fill(value))
+    if (type === 'unscramble') return answer(current, dictionary.unscramble(value))
+    const result = evaluate(value)
+    if (Number.isInteger(result)) answer(current, [result])
+  }
+
+  function onMessage (raw, position, json, sender) {
     if (position === 'game_info') return
     const line = strip(raw)
-    const prompt = line.match(PROMPT)
+    const prompt = position !== 'chat' && line.match(PROMPT)
     if (prompt) return start(prompt[1], prompt[2])
+    if (sender && sender === bot.player?.uuid) return
+    const typed = parsePlayerPuzzle(line)
+    if (typed) return playerPuzzle(typed)
     if (!game) return
     const result = (line.match(WINNER) ?? line.match(REVEAL))?.[1]
     if (result) return finish(result)

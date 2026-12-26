@@ -46,6 +46,9 @@ symbol equations and questions. It learns revealed answers in `data/puzzles.json
 general-knowledge questions need `ANTHROPIC_API_KEY`. Settings are under `solver` in `config.json`
 (`"enabled": false` turns it off). Check that the server allows automated answers.
 
+It also answers puzzles typed by players (`solver.players`): `23+34`, `solve 6*7`,
+`complete the word: Z_mbie`, `unscramble: Wtear` and `question: <your question>`.
+
 ## Behaviour
 
 - Registration status is kept in `data/state.json`. If it is lost or wrong, the server's reply
