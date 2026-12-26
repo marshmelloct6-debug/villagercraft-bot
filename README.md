@@ -39,6 +39,13 @@ sudo systemctl enable --now villagercraft-bot
 journalctl -u villagercraft-bot -f
 ```
 
+## Chat games
+
+The bot answers the server's chat games: write out, unreverse, unscramble, fill in the word, sums,
+symbol equations and questions. It learns revealed answers in `data/puzzles.json`. New
+general-knowledge questions need `ANTHROPIC_API_KEY`. Settings are under `solver` in `config.json`
+(`"enabled": false` turns it off). Check that the server allows automated answers.
+
 ## Behaviour
 
 - Registration status is kept in `data/state.json`. If it is lost or wrong, the server's reply

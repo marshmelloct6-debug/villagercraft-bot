@@ -15,6 +15,7 @@ async function main () {
 
   const config = loadConfig()
   logger.redact(config.bot.password)
+  logger.redact(process.env.ANTHROPIC_API_KEY)
   const store = createStateStore(config.stateFile)
 
   const shutdown = new AbortController()
