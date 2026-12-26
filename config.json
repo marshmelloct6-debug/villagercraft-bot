@@ -13,6 +13,14 @@
     "worldChangeMs": 30000,
     "worldSettleMs": 5000
   },
+  "solver": {
+    "enabled": true,
+    "delayMs": 1200,
+    "jitterMs": 500,
+    "maxGuesses": 3,
+    "guessGapMs": 1500,
+    "ai": { "model": "claude-haiku-4-5", "timeoutMs": 8000 }
+  },
   "rejoin": { "initialDelayMs": 30000, "maxDelayMs": 300000 },
   "reconnect": { "initialDelayMs": 5000, "maxDelayMs": 300000 },
   "stateFile": "data/state.json"

@@ -5,6 +5,7 @@ const { authenticate } = require('./auth')
 const { joinSurvival } = require('./joinSurvival')
 const { watchChat } = require('./chatTrigger')
 const { keepInSurvival } = require('./keepInSurvival')
+const { watchPuzzles } = require('./puzzle/solver')
 const { createTextReader, strip } = require('./text')
 const { FatalError, sleep } = require('./util')
 
@@ -88,6 +89,7 @@ function runSession (config, store, shutdown) {
         }
         teleport()
         watchChat(bot, config)
+        watchPuzzles(bot, config, signal)
         keepInSurvival(bot, config, signal, teleport)
         await sleep(5000, signal)
         completed = true

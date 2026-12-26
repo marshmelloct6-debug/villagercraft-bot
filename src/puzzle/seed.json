@@ -1,0 +1,30 @@
+{
+  "words": [
+    "Afternoon",
+    "Apple",
+    "Block",
+    "Book",
+    "Creeper",
+    "Glowstone",
+    "Iron",
+    "Mountain",
+    "Nether",
+    "Piglin",
+    "Purpur",
+    "Rain",
+    "Sandstone",
+    "Seeds",
+    "Skeleton",
+    "Sun",
+    "Water"
+  ],
+  "answers": {
+    "what currency is used in japan?": "Yen",
+    "what is the hardest natural substance on earth?": "Diamond",
+    "who was the first person to walk on the moon?": "Neil Armstrong",
+    "what is the largest mammal on earth?": "Blue Whale",
+    "what is the tallest mountain in the world?": "Mount Everest",
+    "what is the square root of 64?": "8",
+    "which ocean is off the california coast?": "Pacific"
+  }
+}
