@@ -19,6 +19,7 @@
     "jitterMs": 2000,
     "maxGuesses": 3,
     "guessGapMs": 1500,
+    "winMessage": "[inv]",
     "players": { "enabled": true, "allow": ["zakaria_tho"], "cooldownMs": 3000 },
     "ai": { "model": "claude-haiku-4-5", "timeoutMs": 8000 }
   },
