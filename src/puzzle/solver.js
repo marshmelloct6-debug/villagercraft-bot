@@ -134,6 +134,16 @@ function watchPuzzles (bot, config, signal) {
       if (typed) return playerPuzzle(typed, from.private ? from.name : null)
       if (!from && parsePlayerPuzzle(line)) log.info(`Ignored a puzzle not from ${allow.join(', ')} (${position}): "${line}"`)
     }
+    // Winning a server game: announce it. Players cannot fake it from signed chat.
+    const winner = position !== 'chat' && line.match(WINNER) && line.split(' ')[0]
+    if (winner && winner === bot.username && solver.winMessage) {
+      // Not in `timers`: the next puzzle must not cancel it.
+      setTimeout(() => {
+        if (signal.aborted) return
+        log.info(`Won a chat game; sending ${solver.winMessage}`)
+        bot.chat(solver.winMessage)
+      }, 1000)
+    }
     if (!game) return
     const result = (line.match(WINNER) ?? line.match(REVEAL))?.[1]
     if (result) return finish(result)

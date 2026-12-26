@@ -51,6 +51,8 @@ It also answers puzzles typed by `zakaria_tho` (`solver.players.allow`): `23+34`
 `complete the word: Z_mbie`, `unscramble: Wtear`, `write: hello`, `unreverse: olleh` and
 `question: <your question>`. A private `/msg` is answered privately.
 
+When it wins a server chat game it sends `[inv]` (`solver.winMessage`).
+
 ## Behaviour
 
 - Registration status is kept in `data/state.json`. If it is lost or wrong, the server's reply

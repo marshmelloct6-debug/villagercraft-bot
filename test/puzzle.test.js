@@ -13,6 +13,7 @@ function setup () {
   const bot = new EventEmitter()
   const sent = []
   bot.chat = (m) => sent.push(m)
+  bot.username = 'jijijaja'
   bot.players = { zakaria_tho: { username: 'zakaria_tho', uuid: 'z' }, Bob: { username: 'Bob', uuid: 'b' } }
   const stop = new AbortController()
   watchPuzzles(bot, {
@@ -143,4 +144,16 @@ test('asks the AI for new questions, unknown words and new kinds of game', async
     assert.deepStrictEqual(s.sent, ['Answer'], lines[0])
   }
   assert.deepStrictEqual(asked, ['Which block is purple?', 'unscramble: Qzxvk', 'name the odd one out: \ncow, pig, stone'])
+})
+
+test('sends [inv] only when the bot itself wins a server game', async () => {
+  const t = setup()
+  t.say('sohailx7 was the fastest to fill `Iron` (2.9s) and got a prize!')
+  t.bot.emit('messagestr', 'jijijaja was the fastest to fill `Iron` (2.9s) and got a prize!', 'chat', null, 'b')
+  t.say('You have 20 seconds to unscramble: `niaR`')
+  await t.wait()
+  t.say('jijijaja has correctly unscrambled `Rain` (2.7s) and got a prize!', 'You have 20 seconds to write out: `abc`')
+  await new Promise((resolve) => setTimeout(resolve, 1200))
+  t.stop.abort()
+  assert.deepStrictEqual(t.sent.filter((m) => m === '[inv]'), ['[inv]'])
 })
