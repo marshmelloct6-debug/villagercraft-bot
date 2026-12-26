@@ -5,7 +5,7 @@ const { evaluate, solveFor } = require('./math')
 const { createDictionary } = require('./words')
 const { createMemory } = require('./memory')
 const { askAI } = require('./ai')
-const { parsePlayerPuzzle } = require('./player')
+const { parsePlayerPuzzle, identify } = require('./player')
 const { strip } = require('../text')
 
 // Server games only count outside signed player chat, so players cannot fake the "write out" game.
@@ -30,13 +30,13 @@ function watchPuzzles (bot, config, signal) {
   function answer (current, guesses) {
     // A leading "/" would run a command.
     const safe = guesses.map((g) => String(g ?? '').trim()).filter((g) => g && g.length <= 80 && !g.startsWith('/'))
-    if (!safe.length) return log.warn(`No answer found for this ${current.type} puzzle`)
+    if (!safe.length) return fallback(current)
     const delay = solver.delayMs + Math.random() * solver.jitterMs - (Date.now() - current.started)
     // Nobody announces a winner for a player's puzzle, so send one guess only.
     safe.slice(0, current.fromPlayer ? 1 : solver.maxGuesses).forEach((guess, i) => {
       timers.push(setTimeout(() => {
         log.info(`Answering: ${guess}`)
-        bot.chat(guess)
+        bot.chat(current.replyTo ? `/msg ${current.replyTo} ${guess}` : guess)
       }, Math.max(0, delay) + i * solver.guessGapMs))
     })
   }
@@ -45,9 +45,9 @@ function watchPuzzles (bot, config, signal) {
     stop()
     game = { type: action.trim(), value, lines: [], started: Date.now() }
     log.info(`Puzzle: ${game.type}${value ? ` "${value}"` : ''}`)
-    // "solve for" and "answer" continue on the next chat lines.
-    if (game.type === 'solve for' || game.type === 'answer') return
-    if (!value) return
+    // "solve for", "answer" and new kinds of game continue on the next chat lines.
+    if (game.type === 'answer') return
+    if (game.type === 'solve for' || !value) return askLater(game)
     if (/^write/.test(game.type)) return answer(game, [value])
     if (/^unreverse/.test(game.type)) return answer(game, [[...value].reverse().join('')])
     if (/^unscramble/.test(game.type)) return answer(game, dictionary.unscramble(value))
@@ -56,21 +56,35 @@ function watchPuzzles (bot, config, signal) {
       const result = evaluate(value)
       return answer(game, Number.isFinite(result) ? [result] : [])
     }
-    log.warn(`Unknown puzzle type: ${game.type}`)
+    askLater(game)
   }
 
-  async function question (current, text) {
-    current.question = text
-    const known = memory.answer(text)
-    if (known) return answer(current, [known])
+  // Gives the rest of the puzzle time to arrive.
+  function askLater (current) {
+    timers.push(setTimeout(() => { if (!current.solved) fallback(current) }, 600))
+  }
+
+  // Anything the local rules cannot solve goes to the AI, once per puzzle.
+  async function fallback (current) {
+    if (current.askedAI) return log.warn(`No answer found for this ${current.type} puzzle`)
+    current.askedAI = true
     const apiKey = process.env.ANTHROPIC_API_KEY
-    if (!apiKey) return log.warn('New question and no ANTHROPIC_API_KEY set; will learn the answer')
+    if (!apiKey) return log.warn(`Cannot solve this ${current.type} puzzle: set ANTHROPIC_API_KEY to use AI`)
+    const text = current.question ?? [`${current.type}: ${current.value ?? ''}`, ...current.lines].join('\n')
     try {
       const reply = await askAI(text, solver.ai, apiKey)
-      if (game === current && !signal.aborted) answer(current, [reply])
+      // Player puzzles have no running game, unless they are questions.
+      if ((current.fromPlayer || game === current) && !signal.aborted) answer(current, [reply])
     } catch (err) {
       log.warn(err.message)
     }
+  }
+
+  function question (current, text) {
+    current.question = text
+    const known = memory.answer(text)
+    if (known) return answer(current, [known])
+    return fallback(current)
   }
 
   function finish (result) {
@@ -84,18 +98,19 @@ function watchPuzzles (bot, config, signal) {
 
   let lastPlayer = 0
 
-  // Never echoes text ("write", "unreverse"), or any player could make the bot say anything.
-  function playerPuzzle ({ type, value }) {
+  function playerPuzzle ({ type, value }, replyTo) {
     const { enabled, cooldownMs } = solver.players ?? {}
     // A running server game comes first.
     if (!enabled || (game && !game.fromPlayer && Date.now() - game.started < 20000)) return
     if (Date.now() - lastPlayer < cooldownMs) return
     lastPlayer = Date.now()
     stop()
-    const current = { type, value, fromPlayer: true, started: Date.now() }
+    const current = { type, value, replyTo, fromPlayer: true, started: Date.now() }
     game = null
     log.info(`Player puzzle: ${type} "${value}"`)
     if (type === 'answer') return question(game = current, value)
+    if (type === 'write') return answer(current, [value])
+    if (type === 'unreverse') return answer(current, [[...value].reverse().join('')])
     if (type === 'fill') return answer(current, dictionary.fill(value))
     if (type === 'unscramble') return answer(current, dictionary.unscramble(value))
     const result = evaluate(value)
@@ -108,16 +123,26 @@ function watchPuzzles (bot, config, signal) {
     const prompt = position !== 'chat' && line.match(PROMPT)
     if (prompt) return start(prompt[1], prompt[2])
     if (sender && sender === bot.player?.uuid) return
-    const typed = parsePlayerPuzzle(line)
-    if (typed) return playerPuzzle(typed)
+    // With an allow list, only those players count; without one, anyone, but no repeating text.
+    const allow = solver.players?.allow ?? []
+    if (!allow.length) {
+      const typed = parsePlayerPuzzle(line)
+      if (typed) return playerPuzzle(typed)
+    } else {
+      const from = identify(bot, line, sender, allow)
+      const typed = from && parsePlayerPuzzle(from.text, true)
+      if (typed) return playerPuzzle(typed, from.private ? from.name : null)
+      if (!from && parsePlayerPuzzle(line)) log.info(`Ignored a puzzle not from ${allow.join(', ')} (${position}): "${line}"`)
+    }
     if (!game) return
     const result = (line.match(WINNER) ?? line.match(REVEAL))?.[1]
     if (result) return finish(result)
     // Question and equation lines arrive together with the prompt.
-    if (Date.now() - game.started > 1500) return
+    if (Date.now() - game.started > 1500 || position === 'chat') return
     if (game.type === 'answer' && !game.question && /^`.+`$/.test(line)) return question(game, line.slice(1, -1))
-    if (game.type === 'solve for' && !game.solved && /^[^A-Za-z=:]+=\s*-?\d+$/.test(line)) {
-      game.lines.push(line)
+    if (game.type === 'answer' || game.solved || /CHAT GAMES/.test(line)) return
+    game.lines.push(line)
+    if (game.type === 'solve for' && /^[^A-Za-z=:]+=\s*-?\d+$/.test(line)) {
       const value = solveFor(game.value, game.lines)
       if (value !== null) {
         game.solved = true

@@ -19,7 +19,7 @@
     "jitterMs": 500,
     "maxGuesses": 3,
     "guessGapMs": 1500,
-    "players": { "enabled": true, "cooldownMs": 3000 },
+    "players": { "enabled": true, "allow": ["zakaria_tho"], "cooldownMs": 3000 },
     "ai": { "model": "claude-haiku-4-5", "timeoutMs": 8000 }
   },
   "rejoin": { "initialDelayMs": 30000, "maxDelayMs": 300000 },

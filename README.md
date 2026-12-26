@@ -42,12 +42,14 @@ journalctl -u villagercraft-bot -f
 ## Chat games
 
 The bot answers the server's chat games: write out, unreverse, unscramble, fill in the word, sums,
-symbol equations and questions. It learns revealed answers in `data/puzzles.json`. New
-general-knowledge questions need `ANTHROPIC_API_KEY`. Settings are under `solver` in `config.json`
+symbol equations and questions. It learns revealed answers in `data/puzzles.json`. With
+`ANTHROPIC_API_KEY` set, AI answers whatever it cannot solve itself: new questions, unknown words and
+new kinds of game. Without it, only the rest is answered. Settings are under `solver` in `config.json`
 (`"enabled": false` turns it off). Check that the server allows automated answers.
 
-It also answers puzzles typed by players (`solver.players`): `23+34`, `solve 6*7`,
-`complete the word: Z_mbie`, `unscramble: Wtear` and `question: <your question>`.
+It also answers puzzles typed by `zakaria_tho` (`solver.players.allow`): `23+34`, `solve 6*7`,
+`complete the word: Z_mbie`, `unscramble: Wtear`, `write: hello`, `unreverse: olleh` and
+`question: <your question>`. A private `/msg` is answered privately.
 
 ## Behaviour
 
