@@ -15,8 +15,8 @@
   },
   "solver": {
     "enabled": true,
-    "delayMs": 1200,
-    "jitterMs": 500,
+    "delayMs": 2000,
+    "jitterMs": 2000,
     "maxGuesses": 3,
     "guessGapMs": 1500,
     "players": { "enabled": true, "allow": ["zakaria_tho"], "cooldownMs": 3000 },
