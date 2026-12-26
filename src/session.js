@@ -91,6 +91,8 @@ function runSession (config, store, shutdown) {
         watchChat(bot, config)
         watchPuzzles(bot, config, signal)
         keepInSurvival(bot, config, signal, teleport)
+        // Mineflayer respawns by itself; ask again once the bot is alive.
+        bot.on('death', () => bot.once('spawn', () => sleep(2000, signal).then(teleport).catch(() => {})))
         await sleep(5000, signal)
         completed = true
         log.info('Sequence complete; staying online')

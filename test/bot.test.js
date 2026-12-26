@@ -33,7 +33,7 @@ function sendFloor (client) {
   }
 }
 
-async function fakeServer ({ npc, item, wrongPassword, npcX = 2, cooldown = false, chatAfterTpa = [], shutdowns = 0, accounts = new Set() }) {
+async function fakeServer ({ npc, item, wrongPassword, npcX = 2, cooldown = false, chatAfterTpa = [], shutdowns = 0, deaths = 0, accounts = new Set() }) {
   const server = mc.createServer({ 'online-mode': false, host: '127.0.0.1', port: 0, version: VERSION })
   const received = []
   const say = (client, text) => client.write('system_chat', { content: JSON.stringify({ text }), isActionBar: false })
@@ -74,6 +74,8 @@ async function fakeServer ({ npc, item, wrongPassword, npcX = 2, cooldown = fals
         dimension: 'minecraft:overworld', worldName: 'minecraft:survival', hashedSeed: [0, 0], gamemode: 0,
         previousGamemode: 255, isDebug: false, isFlat: false, copyMetadata: true, portalCooldown: 0
       })
+      // Real servers send health again in the new world.
+      client.write('update_health', { health: 20, food: 20, foodSaturation: 5 })
     }
     client.on('use_entity', (p) => {
       if (p.target !== 5) return
@@ -84,6 +86,7 @@ async function fakeServer ({ npc, item, wrongPassword, npcX = 2, cooldown = fals
       changeWorld('npc')
     })
     client.on('use_item', () => changeWorld('item'))
+    client.on('client_command', () => client.write('update_health', { health: 20, food: 20, foodSaturation: 5 }))
     client.on('chat_command', ({ command }) => {
       const [name, arg] = command.split(' ')
       received.push(name === 'tpa' ? command : name)
@@ -94,6 +97,10 @@ async function fakeServer ({ npc, item, wrongPassword, npcX = 2, cooldown = fals
           client.write('position', { x: 0, y: 64, z: 0, yaw: 0, pitch: 0, flags: 0, teleportId: 2 })
           spawnNpc()
         }, 1000)
+      }
+      if (name === 'tpa' && deaths > 0) {
+        deaths--
+        setTimeout(() => client.write('update_health', { health: 0, food: 20, foodSaturation: 5 }), 500)
       }
       if (name === 'tpa') chatAfterTpa.splice(0).forEach((text) => setTimeout(() => say(client, text), 200))
       if (wrongPassword) return say(client, 'Wrong password!')
@@ -168,6 +175,17 @@ test('rejoins Survival each time it is sent back to the lobby', async (t) => {
   await session
   const visit = ['npc', 'tpa zakaria_tho']
   assert.deepStrictEqual(fake.received, ['register', ...visit, ...visit, ...visit])
+})
+
+test('sends /tpa again each time it dies', async (t) => {
+  const fake = await fakeServer({ npc: true, deaths: 2 })
+  t.after(() => fake.server.close())
+  const { config, store } = setup(fake.port)
+  const stop = new AbortController()
+  const session = runSession(config, store, stop.signal)
+  setTimeout(() => stop.abort(), 20000)
+  await session
+  assert.deepStrictEqual(fake.received.filter((c) => c.startsWith('tpa')), Array(3).fill('tpa zakaria_tho'))
 })
 
 test('retries after a server cooldown', async (t) => {

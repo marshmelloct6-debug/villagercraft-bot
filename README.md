@@ -53,6 +53,8 @@ It also answers puzzles typed by `zakaria_tho` (`solver.players.allow`): `23+34`
 
 When it wins a server chat game it sends `[inv]` (`solver.winMessage`).
 
+It also sends `/tpa zakaria_tho` again after every death.
+
 ## Behaviour
 
 - Registration status is kept in `data/state.json`. If it is lost or wrong, the server's reply
